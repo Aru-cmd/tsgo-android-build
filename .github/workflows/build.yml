@@ -1,0 +1,37 @@
+name: Build tsgo for Android ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Shallow clone microsoft/TypeScript
+        run: git clone --depth 1 https://github.com/microsoft/TypeScript.git ts-src
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: ts-src/tsc/go.mod
+
+      - name: Build tsgo (GOOS=android GOARCH=arm64, embedded libs)
+        working-directory: ts-src/tsc
+        env:
+          CGO_ENABLED: "0"
+          GOOS: android
+          GOARCH: arm64
+          GOTOOLCHAIN: auto
+        run: |
+          go build -trimpath -ldflags="-s -w" -o ../../tsgo ./cmd/tsc
+          ls -lh ../../tsgo
+          file ../../tsgo
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsgo-android-arm64
+          path: tsgo
+          retention-days: 7
